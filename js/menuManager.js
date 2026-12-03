@@ -321,9 +321,12 @@ class MenuManager {
         
         if (orderItems.length === 0) {
             pricingContainer.style.display = 'none';
+            // Clear stale prices so the map stops coloring by a previous order
+            this.locationPrices = null;
+            this.locationEstimated = null;
             return;
         }
-        
+
         pricingContainer.style.display = 'block';
         
         // First, calculate average price for each item across all stores
@@ -345,20 +348,27 @@ class MenuManager {
         
         // Calculate total prices per location, using average price if item is missing
         const locationPrices = {};
-        
+        const locationEstimated = {};
+        const priceIndex = this.getStorePriceIndex();
+
         this.menuData.data.forEach(storeData => {
             let totalPrice = 0;
-            
+            let estimated = 0;
+
             orderItems.forEach(([itemName, quantity]) => {
                 if (storeData.prices[itemName] !== undefined) {
                     totalPrice += storeData.prices[itemName] * quantity;
                 } else {
-                    // Use average price if item is not available at this store
-                    totalPrice += itemAveragePrices[itemName] * quantity;
+                    // Item not sold here: estimate it from the national average,
+                    // scaled by how pricey this store is overall (regional price level)
+                    const index = priceIndex[storeData.storeId] || 1;
+                    totalPrice += itemAveragePrices[itemName] * index * quantity;
+                    estimated++;
                 }
             });
-            
+
             locationPrices[storeData.storeId] = totalPrice;
+            locationEstimated[storeData.storeId] = estimated;
         });
         
         const prices = Object.values(locationPrices);
@@ -380,10 +390,54 @@ class MenuManager {
         
         // Store for use by map coloring
         this.locationPrices = locationPrices;
+        this.locationEstimated = locationEstimated;
+    }
+
+    // How expensive each store is relative to the national average, across every
+    // item it sells (1.0 = average). Computed once and cached.
+    getStorePriceIndex() {
+        if (this._priceIndex) return this._priceIndex;
+
+        const sums = {};
+        const counts = {};
+        this.menuData.data.forEach(({ prices }) => {
+            for (const item in prices) {
+                if (prices[item] <= 0) continue;
+                sums[item] = (sums[item] || 0) + prices[item];
+                counts[item] = (counts[item] || 0) + 1;
+            }
+        });
+
+        const itemAvg = {};
+        for (const item in sums) {
+            const avg = sums[item] / counts[item];
+            // Skip sauce packets and other sub-$1 items: too noisy to say anything about price level
+            if (avg >= 1 && counts[item] >= 100) itemAvg[item] = avg;
+        }
+
+        const index = {};
+        this.menuData.data.forEach(({ storeId, prices }) => {
+            let total = 0;
+            let n = 0;
+            for (const item in itemAvg) {
+                if (prices[item] !== undefined && prices[item] > 0) {
+                    total += prices[item] / itemAvg[item];
+                    n++;
+                }
+            }
+            index[storeId] = n >= 5 ? total / n : 1;
+        });
+
+        this._priceIndex = index;
+        return index;
     }
 
     getLocationPriceForColoring(storeId) {
         return this.locationPrices?.[storeId] || null;
+    }
+
+    getLocationEstimatedCount(storeId) {
+        return this.locationEstimated?.[storeId] || 0;
     }
 }
 

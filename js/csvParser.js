@@ -28,7 +28,7 @@ class CSVParser {
         try {
             const response = await fetch(csvPath);
             const csvText = await response.text();
-            const lines = csvText.trim().split('\n');
+            const lines = csvText.trim().split(/\r?\n/);
             const locations = [];
             
             for (let i = 1; i < lines.length; i++) {
@@ -61,7 +61,7 @@ class CSVParser {
         try {
             const response = await fetch(csvPath);
             const csvText = await response.text();
-            const lines = csvText.trim().split('\n');
+            const lines = csvText.trim().split(/\r?\n/);
             
             if (lines.length < 2) return { headers: [], data: [] };
             
@@ -101,17 +101,17 @@ class CSVParser {
         try {
             const response = await fetch(csvPath);
             const csvText = await response.text();
-            const lines = csvText.trim().split('\n');
+            const lines = csvText.trim().split(/\r?\n/);
             const colleges = [];
             
             for (let i = 1; i < lines.length; i++) {
                 const fields = this.parseCSVLine(lines[i]);
                 if (!fields || fields.length < 6) continue;
                 
-                const [name, lat, lng, students, city, state] = fields;
+                const [name, lat, lng, students, city, state, control = '', level = ''] = fields;
                 const latitude = parseFloat(lat);
                 const longitude = parseFloat(lng);
-                
+
                 if (!isNaN(latitude) && !isNaN(longitude)) {
                     colleges.push({
                         name,
@@ -119,7 +119,9 @@ class CSVParser {
                         lng: longitude,
                         students: parseInt(students) || 0,
                         city,
-                        state
+                        state: state.trim(),
+                        control: control.trim(),
+                        level: level.trim()
                     });
                 }
             }
@@ -129,7 +131,31 @@ class CSVParser {
             console.error('Error loading colleges:', error);
             return [];
         }
-    }    static async loadCivics(csvPath) {
+    }
+
+    // County-level poverty rates keyed by 5-digit county FIPS (Census SAIPE).
+    static async loadCountyPoverty(csvPath) {
+        try {
+            const response = await fetch(csvPath);
+            const lines = (await response.text()).trim().split(/\r?\n/);
+            const counties = {};
+            for (let i = 1; i < lines.length; i++) {
+                const fields = this.parseCSVLine(lines[i]);
+                if (!fields || fields.length < 4) continue;
+                const [fips, name, state, rate] = fields;
+                const value = parseFloat(rate);
+                if (!isNaN(value)) {
+                    counties[fips.trim()] = { name, state: state.trim(), povertyRate: value };
+                }
+            }
+            return counties;
+        } catch (error) {
+            console.error('Error loading county poverty:', error);
+            return {};
+        }
+    }
+
+    static async loadCivics(csvPath) {
         try {
             // Mapping from state abbreviations to FIPS codes (for GeoJSON matching)
             const stateToFips = {
@@ -148,7 +174,7 @@ class CSVParser {
             
             const response = await fetch(csvPath);
             const csvText = await response.text();
-            const lines = csvText.trim().split('\n');
+            const lines = csvText.trim().split(/\r?\n/);
             const povertyData = {};
             
             for (let i = 1; i < lines.length; i++) {

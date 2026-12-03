@@ -26,25 +26,38 @@ const MAP_CONFIG = {
         opacity: 1,
         fillOpacity: 1,
         bubblingMouseEvents: true
-    },    collegeMarkerStyle: {
-        radius: 8,
-        fillColor: "#1E90FF",
+    },
+    // Colleges are purple so they stand apart from the blue/green/red store markers.
+    // Radius is set per college from enrollment (see TacoBellMap.createCollegeMarker).
+    collegeMarkerStyle: {
+        radius: 5,
+        fillColor: "#a855f7",
         color: "#ffffff",
-        weight: 2,
+        weight: 1.5,
         opacity: 1,
-        fillOpacity: 0.7,
+        fillOpacity: 0.9,
         bubblingMouseEvents: true
     },
-    civicsMarkerStyle: {
-        radius: 7,
-        fillColor: "#FFD700",
-        color: "#ffffff",
-        weight: 2,
-        opacity: 1,
-        fillOpacity: 0.8,
-        bubblingMouseEvents: true
-    },    dataPath: 'data/locations.csv',
+    // Shared green -> red scale used by store markers, county fills and interstates
+    colorScale: [
+        [0.00, [46, 204, 113]],
+        [0.35, [241, 217, 74]],
+        [0.70, [244, 140, 54]],
+        [1.00, [226, 45, 56]]
+    ],
+    // Poverty uses its own single-hue ramp (slate -> red) so county fills never
+    // get confused with the green -> red price colors on the store markers
+    povertyScale: [
+        [0.00, [58, 66, 84]],
+        [0.50, [160, 72, 78]],
+        [1.00, [235, 58, 58]]
+    ],
+    dataPath: 'data/locations.csv',
     collegePath: 'data/colleges.csv',
     civicsPath: 'data/civics.csv',
-    statesGeoJsonPath: 'data/us-states.json'
+    countyPovertyPath: 'data/county-poverty.csv',
+    statesTopoPath: 'data/us-states-10m.topo.json',
+    countiesTopoPath: 'data/us-counties-10m.topo.json',
+    interstatesPath: 'data/interstates.json',
+    roadStoreRadiusKm: 12   // stores within this distance of a road stretch set its price color
 };
