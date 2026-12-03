@@ -8,19 +8,16 @@ const MAP_CONFIG = {
         preferCanvas: true,
         renderer: L.canvas({ tolerance: 5 }),
         zoomControl: false,
+        minZoom: 2,
+        maxZoom: 18,
         zoomSnap: 0.5,
         wheelPxPerZoomLevel: 120
     },
-    tileLayer: {
-        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        options: {
-            attribution: '© OpenStreetMap contributors © CARTO',
-            maxZoom: 19,
-            subdomains: 'abcd',
-            updateWhenIdle: false,
-            updateWhenZooming: false,
-            keepBuffer: 2
-        }
+    // Basemap: OpenFreeMap vector tiles (free, no API key, no usage limits)
+    // rendered with a local dark style (data/map-style-dark.json).
+    basemap: {
+        style: 'data/map-style-dark.json',
+        attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     },    markerStyle: {
         radius: 6,
         fillColor: "#1176d5",
@@ -49,6 +46,5 @@ const MAP_CONFIG = {
     },    dataPath: 'data/locations.csv',
     collegePath: 'data/colleges.csv',
     civicsPath: 'data/civics.csv',
-    statesGeoJsonPath: 'data/us-states.json',
-    roadsGeoJsonPath: 'https://raw.githubusercontent.com/mapbox/mapbox-gl-js/main/test/integration/assets/interstate-highway.geojson'
+    statesGeoJsonPath: 'data/us-states.json'
 };

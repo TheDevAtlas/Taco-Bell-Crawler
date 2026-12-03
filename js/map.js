@@ -157,7 +157,15 @@ class TacoBellMap {    constructor() {
         // Add reset view button to the zoom control
         this.addResetViewControl();
         
-        L.tileLayer(MAP_CONFIG.tileLayer.url, MAP_CONFIG.tileLayer.options).addTo(this.map);
+        try {
+            L.maplibreGL({
+                style: MAP_CONFIG.basemap.style,
+                attribution: MAP_CONFIG.basemap.attribution
+            }).addTo(this.map);
+        } catch (err) {
+            // Markers still work on the plain dark background if WebGL is unavailable
+            console.error('Basemap failed to load:', err);
+        }
     }
 
     addResetViewControl() {
